@@ -1,0 +1,69 @@
+{
+  "name": "dsh-github",
+  "version": "0.1.0",
+  "description": "Session-level GitHub superagent for DeepSeek Harness: watch issues and pull requests, wake the session only when it is idle, and close the loop with ack labels. Credentials stay inside the plugin via the gh CLI.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./watch": "./lib/watch.js",
+    "./redact": "./lib/redact.js",
+    "./state": "./lib/state.js",
+    "./gh": "./lib/gh.js",
+    "./release": "./lib/release.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/watch.js",
+    "lib/redact.js",
+    "lib/state.js",
+    "lib/gh.js",
+    "lib/release.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "test": "node scripts/test.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "github",
+    "watcher",
+    "superagent",
+    "automation"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nircikt/dsh-GitHub.git"
+  },
+  "homepage": "https://github.com/nircikt/dsh-GitHub#readme",
+  "bugs": {
+    "url": "https://github.com/nircikt/dsh-GitHub/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "~3.19.0"
+  },
+  "author": "nircikt"
+}

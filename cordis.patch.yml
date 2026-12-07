@@ -1,0 +1,11 @@
+# dsh-GitHub bundle layer.
+#
+# Inserts one PROFILE-scope row: the plugin itself. Every session in the
+# profile can read GitHub through it; a session that calls `github_watch_start`
+# gets its own watcher.
+#
+# The package never edits the profile's `bundles` list — that entry is the
+# operator's action (`dsh plugin --profile <name> add dsh-github`).
+- insert:
+    - id: dsh-github
+      name: dsh-github
