@@ -316,3 +316,90 @@ test('ageText renders human ages', () => {
   assert.equal(W.ageText(new Date(now - 7_200_000).toISOString(), now), '2 小时前')
   assert.equal(W.ageText(false, now), '从未')
 })
+
+/* ---------------------------------------------------------- auto-session */
+
+test('renderAutoTasks builds one-shot new-conversation tasks carrying bug + goal chain', () => {
+  const tasks = W.renderAutoTasks({
+    repo: 'nircikt/magpie-musicbuddy',
+    items: [
+      { number: 3, title: 'X-Account-Id 缺失导致 401', body: 'AG-UI 与积分接口报错', html_url: 'https://github.com/nircikt/magpie-musicbuddy/issues/3' },
+    ],
+    goal: '修掉这个 bug',
+  })
+  assert.equal(tasks.length, 1)
+  assert.equal(tasks[0].target, 'new')
+  assert.equal(tasks[0].number, 3)
+  assert.match(tasks[0].title, /magpie-musicbuddy #3/)
+  assert.match(tasks[0].prompt, /magpie-musicbuddy#3/)
+  assert.match(tasks[0].prompt, /X-Account-Id/)
+  assert.match(tasks[0].prompt, /修掉这个 bug/)
+  assert.match(tasks[0].prompt, /判断 bug/)
+  assert.match(tasks[0].prompt, /跑单测\+E2E/)
+  assert.match(tasks[0].prompt, /github_watch_ack/)
+  assert.match(tasks[0].rrule, /^DTSTART;TZID=Asia\/Shanghai:/)
+  assert.match(tasks[0].rrule, /RRULE:FREQ=DAILY;COUNT=1$/)
+})
+
+test('renderAutoTasks uses custom goalChain verbatim', () => {
+  const tasks = W.renderAutoTasks({
+    repo: 'o/r',
+    items: [{ number: 9, title: 't' }],
+    goalChain: '只修 bug 别推送',
+  })
+  assert.match(tasks[0].prompt, /只修 bug 别推送/)
+  assert.doesNotMatch(tasks[0].prompt, /跑单测/)
+})
+
+test('renderAutoTasks staggers DTSTART by index to avoid same-minute collisions', () => {
+  const tasks = W.renderAutoTasks({
+    repo: 'o/r',
+    items: [{ number: 1, title: 'a' }, { number: 2, title: 'b' }],
+  })
+  assert.notEqual(tasks[0].rrule, tasks[1].rrule)
+})
+
+test('renderToastText names the plugin and the bug', () => {
+  const text = W.renderToastText({
+    repo: 'nircikt/magpie-musicbuddy',
+    items: [{ number: 3, title: 'X-Account-Id 缺失导致 401' }],
+  })
+  assert.match(text, /magpie-musicbuddy #3/)
+  assert.match(text, /X-Account-Id/)
+  assert.equal(W.renderToastText({ repo: 'o/r', items: [] }), '')
+})
+
+test('renderAutoTasks builds PR tasks carrying review/comment/commit and pull link', () => {
+  const tasks = W.renderAutoTasks({
+    repo: 'nircikt/magpie-musicbuddy',
+    items: [{
+      kind: 'pr', number: 7, title: 'fix points multiplier',
+      html_url: 'https://github.com/nircikt/magpie-musicbuddy/pull/7',
+      comments: [{ user: { login: 'reviewer' }, body: '倍率要按图片算' }],
+      reviews: [{ state: 'CHANGES_REQUESTED', user: { login: 'boss' }, body: '补单测' }],
+      newCommit: true,
+    }],
+    goal: '按 review 改 PR',
+  })
+  assert.equal(tasks.length, 1)
+  assert.equal(tasks[0].target, 'new')
+  assert.match(tasks[0].title, /处理 PR magpie-musicbuddy #7/)
+  assert.match(tasks[0].prompt, /GitHub PR 自动处理/)
+  assert.match(tasks[0].prompt, /\/pull\/7/)
+  assert.match(tasks[0].prompt, /倍率要按图片算/)
+  assert.match(tasks[0].prompt, /CHANGES_REQUESTED.*补单测/)
+  assert.match(tasks[0].prompt, /分支有新 commit/)
+  assert.match(tasks[0].prompt, /判断 PR/)
+  assert.match(tasks[0].prompt, /回复 PR 结论/)
+  assert.match(tasks[0].prompt, /github_watch_ack/)
+})
+
+test('renderToastText names PR with PR label, not issue', () => {
+  const text = W.renderToastText({
+    repo: 'nircikt/magpie-musicbuddy',
+    items: [{ kind: 'pr', number: 7, title: 'fix points multiplier' }],
+  })
+  assert.match(text, /GitHub PR · magpie-musicbuddy #7/)
+  assert.match(text, /fix points multiplier/)
+  assert.doesNotMatch(text, /issue/)
+})

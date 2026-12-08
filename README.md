@@ -9,6 +9,7 @@ dsh-GitHub 是 DeepSeek Harness（DSH）的会话级插件。它轮询一个或�
 - **盯 issue** — 轮询仓库的 issue 列表，按标签、作者、状态、草稿、是否只关注新评论等规则过滤。
 - **盯 PR 回应** — 跟踪 open PR 的新评论、新 review 和分支上的新 commit；自己发的评论和 review 不算新动态。
 - **叫醒会话** — 只在会话空闲时注入一条用户轮次；会话忙时自动顺延，不打断正在输入的内容。
+- **自动开新对话干活（默认）** — 新 issue **和 PR 新回应**（新评论 / review / 外来 commit）都通过宿主 Schedule 建一次性 `new` 任务，宿主自动开**全新对话**并运行 prompt，不依赖任何会话存活或空闲；同时弹 Windows 通知告诉你「哪个插件、哪条 bug / 哪个 PR」。prompt 自带对应内容（issue 正文或 PR 的评论/review/commit 原文）加完整目标链：判断问题是否成立 → 修 → 跑单测+E2E → 推送 GitHub → 更新 magpie → 回复 issue/PR → `github_watch_ack` 收口。可用 `autoSession:false` 退回旧的「叫醒当前会话」模式。
 - **收口** — `github_watch_ack` 给条目打上已处理标签（可选评论），并推进水位，同一条不会再叫醒。
 - **发布检查** — `github_release_guard` 对比最新 git tag、最新 GitHub Release 和（可选的）npm 版本，输出「四件事是否同批」的清单。
 - **只观察模式** — 记录「本轮本来会唤醒哪几条」，不真正注入，适合先跑几天看噪音。
@@ -22,11 +23,11 @@ dsh-GitHub 是 DeepSeek Harness（DSH）的会话级插件。它轮询一个或�
 
 | 工具 | 作用 |
 |---|---|
-| `github_watch_start` | 开始盯一个仓库的 issue（可配 goal、过滤、时段、上限、只观察、隔离） |
+| `github_watch_start` | 开始盯一个仓库的 issue（可配 goal、goalChain、autoSession、notify、过滤、时段、上限、只观察、隔离） |
 | `github_watch_stop` | 停止当前会话对某个仓库的守望 |
 | `github_watch_status` | 列出所有守的状态、上次轮询/唤醒、未唤醒原因和错误 |
 | `github_watch_ack` | 收口一条 issue/PR：打已处理标签，可选评论，推进水位 |
-| `github_pr_watch` | 盯 PR 的新评论 / review / 外来 commit（默认只盯你本人的 open PR，可用 numbers 指定） |
+| `github_pr_watch` | 盯 PR 的新评论 / review / 外来 commit（可配 goal、goalChain、autoSession、notify、numbers、时段、只观察；默认只盯你本人的 open PR） |
 | `github_release_guard` | 检查 tag / Release / npm 是否对齐，输出发布清单 |
 | `github_diagnose` | 体检：gh CLI、登录、token scopes、状态目录可写性、守数量与错误 |
 
@@ -55,6 +56,34 @@ https://github.com/owner/name/issues/15
 
 ```text
 github_watch_ack({ repo: "owner/name", number: 12, note: "已修，见 PR #13" })
+```
+
+### 自动修 bug（默认模式）
+
+不用你盯着会话——新 issue 一到，宿主自动开一个新对话跑完整流程，并弹通知告诉你是什么 bug、哪个插件：
+
+```text
+github_watch_start({
+  repo: "nircikt/magpie-musicbuddy",
+  goal: "把这个 plugin 的 issue 修掉",
+  autoSession: true,          // 默认 true
+  notify: true,               // 默认 true，Windows toast
+  goalChain: "判断 bug → 修 → 跑单测+E2E → 推送 GitHub → 更新 magpie → 回复 issue → github_watch_ack 收口"
+})
+```
+
+新对话收到的 prompt 自带 issue 编号、标题、链接、正文和上面的目标链，会自主执行到收口。想退回「只叫醒当前会话」：设 `autoSession:false`。
+
+PR 新回应（评论 / review / 外来 commit）同样自动开新对话，prompt 会带上评论/review 原文和目标链：
+
+```text
+github_pr_watch({
+  repo: "nircikt/magpie-musicbuddy",
+  goal: "按 PR review 把改动收尾",
+  autoSession: true,
+  notify: true,
+  goalChain: "判断 review 要求 → 修 → 跑单测+E2E → 推送 GitHub → 更新 magpie → 回复 PR → github_watch_ack 收口"
+})
 ```
 
 更多用法：

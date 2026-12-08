@@ -120,7 +120,7 @@ test('HTTP status route answers JSON without leaking internals', async () => {
     assert.equal(status, 200)
     const parsed = JSON.parse(body)
     assert.equal(parsed.schemaVersion, 1)
-    assert.equal(parsed.version, '0.1.0')
+    assert.equal(parsed.version, '0.1.2')
     assert.deepEqual(parsed.watchers, [])
     assert.doesNotMatch(body, /token|secret/i)
     for (const dispose of disposers) dispose()
