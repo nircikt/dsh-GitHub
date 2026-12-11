@@ -130,3 +130,24 @@ test('HTTP status route answers JSON without leaking internals', async () => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('delivery observer pins persisted sessions chronologically and skips missing sessions', async () => {
+  const { ctx, disposers } = mockHost()
+  const pinned = []
+  ctx.schedule = { async catalog() { return [
+    { title: '修 repo #2', lastDelivery: { targetSessionId: 'new', deliveredAt: '2026-12-11T10:02:00Z' } },
+    { title: '修 repo #1', lastDelivery: { targetSessionId: 'old', deliveredAt: '2026-12-11T10:01:00Z' } },
+    { title: '修 repo #0', lastDelivery: { targetSessionId: 'missing', deliveredAt: '2026-12-11T10:00:00Z' } },
+    { title: 'unrelated', lastDelivery: { targetSessionId: 'other', deliveredAt: '2026-12-11T10:03:00Z' } },
+    { title: '修 repo #3', target: { sessionId: 'reserved' } },
+  ] } }
+  ctx.workspaceController = { async pinSession({ sessionId }) {
+    if (sessionId === 'missing') throw Object.assign(new Error('missing'), { code: 'session/not-found' })
+    pinned.unshift(sessionId)
+  } }
+  try {
+    apply(ctx, {})
+    await new Promise(resolve => setTimeout(resolve, 3200))
+    assert.deepEqual(pinned, ['new', 'old'])
+  } finally { for (const dispose of disposers) dispose() }
+})
