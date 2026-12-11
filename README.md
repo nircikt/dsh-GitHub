@@ -118,10 +118,10 @@ github_pr_watch({ repo: "owner/name" })
 
 ## 安装
 
-这是 DSH 插件，需要装进 profile，`npm i` 不会让它生效：
+这是 DSH 插件，需要装进 profile，`npm i` 不会让它生效。**只通过 GitHub 分发，不发 npm**：
 
 ```bash
-dsh plugin --profile desktop add dsh-github
+dsh plugin --profile desktop add github:nircikt/dsh-GitHub
 ```
 
 装完重载宿主。开发时用 `file:` 安装，新增文件后重新同步 profile。
