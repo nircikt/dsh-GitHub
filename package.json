@@ -1,6 +1,6 @@
 {
   "name": "dsh-github",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Session-level GitHub superagent for DeepSeek Harness: watch issues and pull requests, wake the session only when it is idle, and close the loop with ack labels. Credentials stay inside the plugin via the gh CLI.",
   "type": "module",
   "main": "lib/index.js",

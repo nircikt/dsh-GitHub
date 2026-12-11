@@ -359,6 +359,22 @@ test('renderAutoTasks staggers DTSTART by index to avoid same-minute collisions'
   assert.notEqual(tasks[0].rrule, tasks[1].rrule)
 })
 
+test('renderAutoTasks DTSTART is a strictly-future Asia/Shanghai occurrence (regression: UTC mislabeled as Shanghai → not_future)', () => {
+  const before = Date.now()
+  const tasks = W.renderAutoTasks({
+    repo: 'o/r',
+    items: [{ number: 1, title: 'a' }, { number: 2, title: 'b' }],
+  })
+  for (const t of tasks) {
+    const m = /^DTSTART;TZID=Asia\/Shanghai:(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})$/.exec(t.rrule.split('\n')[0])
+    assert.ok(m, 'DTSTART must carry a full Shanghai wall-clock stamp')
+    const [, Y, Mo, D, H, Mi, S] = m
+    // Shanghai wall-clock → UTC instant = wall − 8h. The host rejects not_future.
+    const instant = Date.UTC(+Y, +Mo - 1, +D, +H, +Mi, +S) - 8 * 3_600_000
+    assert.ok(instant > before, `occurrence ${instant} must be strictly after now ${before}`)
+  }
+})
+
 test('renderToastText names the plugin and the bug', () => {
   const text = W.renderToastText({
     repo: 'nircikt/magpie-musicbuddy',
