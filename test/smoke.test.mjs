@@ -7,7 +7,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { apply } from '../lib/index.js'
+import { readFileSync } from 'node:fs'
+
+import { apply, SERVER_VERSION } from '../lib/index.js'
+
+const PKG_VERSION = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+).version
 
 function mockHost({ sessionId = 's1', idle = true } = {}) {
   const tools = new Map()
@@ -120,7 +126,8 @@ test('HTTP status route answers JSON without leaking internals', async () => {
     assert.equal(status, 200)
     const parsed = JSON.parse(body)
     assert.equal(parsed.schemaVersion, 1)
-    assert.equal(parsed.version, '0.1.2')
+    assert.equal(parsed.version, SERVER_VERSION)
+    assert.equal(SERVER_VERSION, PKG_VERSION, 'SERVER_VERSION 必须与 package.json 同步')
     assert.deepEqual(parsed.watchers, [])
     assert.doesNotMatch(body, /token|secret/i)
     for (const dispose of disposers) dispose()
